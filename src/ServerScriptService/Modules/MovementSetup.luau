@@ -1,0 +1,116 @@
+local ServerStorage = game:GetService("ServerStorage")
+local Assets = ServerStorage:WaitForChild("Assets")
+
+local module = {}
+module.__index = module
+
+export type CharacterStructure = {
+	HumanoidRootPart: BasePart,
+	Humanoid: Humanoid,
+	AlignOrientation: AlignOrientation?,
+	LinearVelocity: LinearVelocity?,
+	_swimmingConnection: RBXScriptConnection?,
+	_stateChangedConnection: RBXScriptConnection?,
+	_connections: {RBXScriptConnection}?,
+}
+
+function module.new(char)
+	local self = setmetatable({}, module)
+	
+	self.Character = char
+	self.HumanoidRootPart = char:WaitForChild("HumanoidRootPart")
+	self.Humanoid = char:WaitForChild("Humanoid")
+	self.AlignOrientation = nil
+	self.LinearVelocity = nil
+	
+	self._connections = {}
+	
+	return self
+end
+
+function module:SetupAlignOrientation(): AlignOrientation
+	
+	local att = Instance.new("Attachment", self.HumanoidRootPart)
+	att.Name = "AlienOrientationAttachment"
+	
+	local a = Assets:FindFirstChild("AlignOrientation"):Clone()
+	a.Parent = self.HumanoidRootPart
+	a.Attachment0 = att
+	a.Enabled = false
+	print("Setup")
+	
+	self.AlignOrientation = a
+	
+	return a
+end
+
+function module:RemoveAlignOrientation()
+	if self.AlignOrientation then
+		self.AlignOrientation:Destroy()
+		self.AlignOrientation = nil		
+	end
+	
+	print("Removed AlignOrientation")
+end
+
+function module:SetupLinearVelocity()
+	local att = Instance.new("Attachment", self.HumanoidRootPart)
+	att.Name = "LinearVelocityAttachment"
+	--att.CFrame = CFrame.new(self.HumanoidRootPart.Position, self.HumanoidRootPart.CFrame.LookVector)
+
+	local v: LinearVelocity = Assets:FindFirstChild("LinearVelocity"):Clone()
+	v.Attachment0 = att
+	v.Parent = self.HumanoidRootPart
+	v.VectorVelocity = Vector3.zero
+	v.Enabled = false
+	
+	self.LinearVelocity = v
+	
+	return v
+end
+
+function module:RemoveLinearVelocity()
+	if self.LinearVelocity then
+		self.LinearVelocity:Destroy()
+		self.LinearVelocity = nil
+	end
+end
+
+function module:InitSwimming()
+	
+	local hum = self.Humanoid
+	local hmr = self.HumanoidRootPart
+	local a = self.AlignOrientation
+	print("Initialized Swimming")
+	
+	self._connections["Swimming"] = hum.Swimming:Connect(function()
+		a.Enabled = true
+		self.LinearVelocity.Enabled = true
+		
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = {workspace.Terrain}
+		
+		
+		
+		local down = workspace:Raycast(hmr.Position, Vector3.new(0, -200, 0), params)
+		local up = workspace:Raycast(hmr.Position, Vector3.new(0, 200, 0), params)
+		
+	end)
+
+	self._connections["StateChanged"] = hum.StateChanged:Connect(function(old, new)
+		if old == Enum.HumanoidStateType.Swimming then
+			print("Swimming stopped")
+			a.Enabled = false
+			self.LinearVelocity.Enabled = false
+		end
+	end)
+end
+
+function module:DeactivateSwimming()
+	for connName, conn: RBXScriptConnection in pairs(self._connections) do
+		conn:Disconnect()
+	end
+end
+
+return module
