@@ -26,7 +26,7 @@ local swimController = swimM.new(character)
 local currentState = ""
 local stateStack : {[number]: string} = {}
 local paramsLocal = {
-	Swimming = false
+	
 }
 
 -- FINITE STATE MACHINE (FSM)
@@ -63,6 +63,7 @@ local States = {
 	SwimSprint = {
 		OnEnter = function()
 			animController:PlayAnimation("SwimSprint")
+			humanoid.WalkSpeed = SPRINT_SPEED
 		end,
 		
 		--CanTransitionFrom = {"SwimWalk"}
@@ -71,6 +72,7 @@ local States = {
 	SwimWalk = {
 		OnEnter = function()
 			animController:PlayAnimation("Swim")
+			humanoid.WalkSpeed = NORMAL_WALK_SPEED
 		end,	
 	},
 
@@ -94,22 +96,22 @@ local function changeState(newStateName: string)
 	end
 	
 	--table.insert(stateStack, newStateName)
-	print("Changing state")
 	currentState = newStateName
 	States[newStateName].OnEnter()
 end
 
 local function updateStage()
-	local abc = if paramsLocal.Swimming then "Swim" else ""
-	if humanoid.MoveDirection.Magnitude > 0.1 then
+	local abc = if swimController.swimming then "Swim" else ""
+	if humanoid.MoveDirection.Magnitude > 0 then
 		abc = abc .. (if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then "Sprint" else "Walk")
 	else
 		abc = abc .. "Idle"
 	end
 	
-	--print("Update stage:", abc)
 	changeState(abc)
 end
+
+swimController._mechaniceUpdate = updateStage
 
 UserInputService.InputBegan:Connect(function(input, isTyping)
 	if isTyping then return end
@@ -123,23 +125,16 @@ UserInputService.InputEnded:Connect(function(input, isTyping)
 	updateStage()
 end)
 
-humanoid.StateChanged:Connect(function(old, new)
-	if old == Enum.HumanoidStateType.Swimming then
-		paramsLocal.Swimming = false
-		swimController:Destroy()
-	end
-	updateStage()
-end)
-
 humanoid.Died:Connect(function()
 	swimController:Destroy()
 end)
 
 humanoid.Swimming:Connect(function(speed)
-	paramsLocal.Swimming = true
-	updateStage()
-	
 	swimController:initSwim()
+end)
+
+RunService.RenderStepped:Connect(function()
+	updateStage()
 end)
 
 changeState("Idle")

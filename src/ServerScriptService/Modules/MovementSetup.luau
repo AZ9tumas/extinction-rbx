@@ -1,4 +1,6 @@
 local ServerStorage = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+
 local Assets = ServerStorage:WaitForChild("Assets")
 
 local module = {}
@@ -98,11 +100,32 @@ function module:InitSwimming()
 		
 	end)
 
+	self._connections["SurfaceLoop"] = RunService.Heartbeat:Connect(function()
+		if self.LinearVelocity and self.LinearVelocity.Enabled then
+            if hum:GetState() ~= Enum.HumanoidStateType.Swimming then
+				local rayOrigin = hmr.Position
+				local rayDirection = Vector3.new(0, -100, 0)
+				local rayParams = RaycastParams.new()
+				rayParams.FilterType = Enum.RaycastFilterType.Include
+				rayParams.FilterDescendantsInstances = {workspace.Terrain}
+
+				local halfsize = (hmr.Size.Y / 2)
+
+				local result: RaycastResult? = workspace:Raycast(rayOrigin, rayDirection, rayParams)
+				
+				if result and result.Material == Enum.Material.Water and (result.Position - rayOrigin).Magnitude > halfsize * 2 then
+					a.Enabled = false
+					self.LinearVelocity.Enabled = false
+				end
+            end
+        end
+	end)
+
 	self._connections["StateChanged"] = hum.StateChanged:Connect(function(old, new)
 		if old == Enum.HumanoidStateType.Swimming then
-			print("Swimming stopped")
-			a.Enabled = false
-			self.LinearVelocity.Enabled = false
+			--print("Swimming stopped")
+			--a.Enabled = false
+			--self.LinearVelocity.Enabled = false
 		end
 	end)
 end

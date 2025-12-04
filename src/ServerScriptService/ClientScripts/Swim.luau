@@ -31,6 +31,12 @@ function SwimController.new(char: Model)
 	self.swimming = false
 	self.currentYAngle = math.rad(self.HumanoidRootPart.Orientation.Y)
 
+	self.connections = {}
+	self.swimming = false
+
+	-- function that was initialized in state manager.
+	self._mechaniceUpdate = nil
+
 	return self
 end
 
@@ -49,6 +55,27 @@ function SwimController:SwimUpdate(dt: number)
 		verticalInpt = -1
 	end
 
+	-- no flying
+	local rayOrigin = self.HumanoidRootPart.Position
+	local rayDirection = Vector3.new(0, -100, 0)
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Include
+	rayParams.FilterDescendantsInstances = {workspace.Terrain}
+
+	local result: RaycastResult? = workspace:Raycast(rayOrigin, rayDirection, rayParams)
+	if result and result.Material == Enum.Material.Water then
+		local dist = (rayOrigin - result.Position).Magnitude
+		local halfsize = (self.HumanoidRootPart.Size.Y / 2)
+
+		if dist >= halfsize and dist <= halfsize * 2 then
+			verticalInpt = math.min(0, verticalInpt)
+		elseif dist > halfsize * 2 then
+			print("disable swimming")
+			self.swimming = false
+			self:Destroy()
+		end
+	end
+
 	if moveDirection.Magnitude > 0.01 then
 		-- velocity
 		finalvel = self.Humanoid.MoveDirection
@@ -58,6 +85,12 @@ function SwimController:SwimUpdate(dt: number)
 		local turnSpeed = self.AlignOrientation.MaxAngularVelocity
 		finalrot = Vector3.new(self.Humanoid.MoveDirection.X, verticalInpt * CONFIG.TILT_ANGLE / turnSpeed, self.Humanoid.MoveDirection.Z).Unit
 		self.AlignOrientation.CFrame = CFrame.lookAt(Vector3.zero, finalrot)
+	else
+		local currentLook = self.AlignOrientation.CFrame.LookVector
+		local flatLook = Vector3.new(currentLook.X, 0, currentLook.Z)
+		if flatLook.Magnitude > 0.01 then
+			self.AlignOrientation.CFrame = CFrame.lookAt(Vector3.zero, flatLook)
+		end
 	end
 
 	local targetVelocity = finalvel * self.Humanoid.WalkSpeed
@@ -75,19 +108,22 @@ function SwimController:initSwim()
 	RunService:BindToRenderStep(CONFIG.UPDATE_NAME, Enum.RenderPriority.Character.Value + 1, function(dt)
 		self:SwimUpdate(dt)
 	end)
-end
 
+	self.swimming = true
+end
 
 function SwimController:Destroy()
 	if not self.swimming then return end
 	self.swimming = false
 
-	-- Unbind the function from RenderStep using the same name
 	RunService:UnbindFromRenderStep(CONFIG.UPDATE_NAME)
 
 	self.AlignOrientation.Enabled = false
 	self.LinearVelocity.Enabled = false
-	self.LinearVelocity.VectorVelocity = Vector3.zero -- Reset velocity on exit
+	self.LinearVelocity.VectorVelocity = Vector3.zero
+	self.swimming = false
+
+	if self._mechaniceUpdate then self._mechaniceUpdate() end
 end
 
 
