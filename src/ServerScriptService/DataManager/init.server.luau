@@ -3,15 +3,33 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlayerInfo = ReplicatedStorage.PlayerFolder
 
 local DataStore = require(script.Datastore)
+local Template = require(script.Datastore.Template)
+
+local function DeepCopy(Table)
+	local NewCopy = {}
+	for i,v in pairs(Table) do
+		if type(v) == "table" then
+			v = DeepCopy(v)
+		end
+		NewCopy[i] = v
+	end
+	return NewCopy
+end
 
 local function playerAdded(player: Player)
 	print("Player Added, Data loading")
 	local playerData = DataStore:LoadData(player)
 	
+	if not playerData then
+		warn("Failed to load data for " .. player.Name .. ", using default.")
+		playerData = DeepCopy(Template)
+	end
+
+	print("Player data:", playerData)
+	
 	local PlayerFolder = Instance.new("Folder")
 	PlayerFolder.Name = player.Name.." Folder"
 	PlayerFolder.Parent = PlayerInfo
-	
 	
 	local DinosaurValues = playerData["Dinosaurs"]
 	local DinosaurFolder = Instance.new("Folder")
@@ -38,65 +56,62 @@ local function playerAdded(player: Player)
 	
 	for i,v in pairs(playerData) do
 		if i ~= "Dinosaurs" then
-		local NewFolder = Instance.new("Folder")
-		NewFolder.Name = i
-		NewFolder.Parent = PlayerFolder
-	
-		
-		for e,r in pairs(playerData[NewFolder.Name]) do
-			if typeof(r) == "boolean" then
-				local NewValue = Instance.new("BoolValue")
-				NewValue.Value = r
-				NewValue.Name = e
-				NewValue.Parent = NewFolder
-				
-				NewValue.Changed:Connect(function()
-					playerData[i][e] = NewValue.Value
-				end)
-				
-				elseif typeof(r) == "number" then
-				local NewValue = Instance.new("NumberValue")
-				NewValue.Value = r
-				NewValue.Name = e
-				NewValue.Parent = NewFolder
-				
-				if NewValue.Name == "PlayerLevel" then
-					local MaxExp = Instance.new("NumberValue")
-					MaxExp.Name = "MaxExp"
-					MaxExp.Value = NewValue.Value * 50 + 100
-					MaxExp.Parent = NewValue
-				end
-				
-				NewValue.Changed:Connect(function()
-					if NewValue.Name == "PlayerExp" then
-						local MaxExp = NewFolder["PlayerLevel"]["MaxExp"]
-						
-						if NewValue.Value >= MaxExp.Value then
-							local NewExp = NewValue.Value - tonumber(MaxExp.Value)
-							NewFolder["PlayerLevel"].Value += tonumber(1)
-							NewValue.Value = tonumber(NewExp)
-							MaxExp.Value = NewFolder["PlayerLevel"].Value * 50 + 100
-							
-						end
+			local NewFolder = Instance.new("Folder")
+			NewFolder.Name = i
+			NewFolder.Parent = PlayerFolder
+			
+			for e,r in pairs(playerData[NewFolder.Name]) do
+				if typeof(r) == "boolean" then
+					local NewValue = Instance.new("BoolValue")
+					NewValue.Value = r
+					NewValue.Name = e
+					NewValue.Parent = NewFolder
+					
+					NewValue.Changed:Connect(function()
+						playerData[i][e] = NewValue.Value
+					end)
+					
+					elseif typeof(r) == "number" then
+					local NewValue = Instance.new("NumberValue")
+					NewValue.Value = r
+					NewValue.Name = e
+					NewValue.Parent = NewFolder
+					
+					if NewValue.Name == "PlayerLevel" then
+						local MaxExp = Instance.new("NumberValue")
+						MaxExp.Name = "MaxExp"
+						MaxExp.Value = NewValue.Value * 50 + 100
+						MaxExp.Parent = NewValue
 					end
 					
-					playerData[i][e] = NewValue.Value
-					print(e.." was changed to "..NewValue.Value)
-				end)
-				elseif typeof(r) == "string" then
-				local NewValue = Instance.new("StringValue")
-				NewValue.Value = r
-				NewValue.Name = e
-				NewValue.Parent = NewFolder
-				
-		
-				
-				NewValue.Changed:Connect(function()
-					playerData[i][e] = NewValue.Value
-					print(e.." was changed to "..NewValue.Value)
-				end)
+					NewValue.Changed:Connect(function()
+						if NewValue.Name == "PlayerExp" then
+							local MaxExp = NewFolder["PlayerLevel"]["MaxExp"]
+							
+							if NewValue.Value >= MaxExp.Value then
+								local NewExp = NewValue.Value - tonumber(MaxExp.Value)
+								NewFolder["PlayerLevel"].Value += tonumber(1)
+								NewValue.Value = tonumber(NewExp)
+								MaxExp.Value = NewFolder["PlayerLevel"].Value * 50 + 100
+								
+							end
+						end
+						
+						playerData[i][e] = NewValue.Value
+						print(e.." was changed to "..NewValue.Value)
+					end)
+					elseif typeof(r) == "string" then
+					local NewValue = Instance.new("StringValue")
+					NewValue.Value = r
+					NewValue.Name = e
+					NewValue.Parent = NewFolder
+					
+					NewValue.Changed:Connect(function()
+						playerData[i][e] = NewValue.Value
+						print(e.." was changed to "..NewValue.Value)
+					end)
+				end
 			end
-		end
 		end
 	end
 	print("Data Loaded")

@@ -6,7 +6,7 @@ local dataModule = { }
 local CurrentStore = DatastoreService:GetDataStore("235447")
 local Template = require(script.Template)
 local PlrData = require(script.PlayerData)
-
+local DoNotSave = {} -- Table to track players who failed to load data
 
 local function DeepCopy(Base)
 	local NewCopy = {}
@@ -55,16 +55,24 @@ end
 function dataModule:LoadData(player: Player)
 	if PlrData[player.Name] ~= nil then
 		warn(player.Name.."'s data was already loaded")
-		return nil
+		return PlrData[player.Name]
 	end
 	
 	local playerdata = nil
-	local success,_error = pcall(function()
-		playerdata = CurrentStore:GetAsync(player.UserId)
-	end)
+	local success, _error
+	local attempts = 0
+	
+	repeat
+		success, _error = pcall(function()
+			playerdata = CurrentStore:GetAsync(player.UserId)
+		end)
+		attempts += 1
+		if not success then task.wait(1) end
+	until success or attempts >= 3
+
 	if not success then
-		warn("FAILED to get DATA./n", _error)
-		return nil
+		warn("FAILED to get DATA after 3 attempts: " .. tostring(_error))
+		DoNotSave[player.UserId] = true -- Mark as unsafe to save
 	end
 	
 	if playerdata == nil then
@@ -85,6 +93,13 @@ function dataModule:READ(player: Player)
 end
 
 function dataModule:SaveData(player: Player)
+	if DoNotSave[player.UserId] then
+		warn("Data saving prevented for " .. player.Name .. " due to load failure.")
+		PlrData[player.Name] = nil
+		DoNotSave[player.UserId] = nil
+		return
+	end
+
 	local playerData = PlrData[player.Name]
 	if playerData == nil then
 		warn("Players data didnt save")

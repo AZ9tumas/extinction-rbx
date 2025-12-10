@@ -14,8 +14,8 @@ local movementSetup = require(Modules.MovementSetup)
 local charObjs: {[number]: movementSetup.CharacterStructure} = {}
 
 game.Players.PlayerAdded:Connect(function(player)
-	--player.DevComputerMovementMode = Enum.DevComputerMovementMode.Scriptable
-	--player.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable
+	player.DevComputerMovementMode = Enum.DevComputerMovementMode.Scriptable
+	player.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable
 	
 	player.CharacterAdded:Connect(function(char)
 		local charobj = movementSetup.new(char)

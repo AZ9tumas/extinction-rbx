@@ -73,18 +73,29 @@ function SwimController:SwimUpdate(dt: number)
 			print("disable swimming")
 			self.swimming = false
 			self:Destroy()
+			return
 		end
 	end
 
 	if moveDirection.Magnitude > 0.01 then
 		-- velocity
-		finalvel = self.Humanoid.MoveDirection
+		-- Use the character's current facing direction (LookVector) for movement
+		local charLook = self.HumanoidRootPart.CFrame.LookVector
+		
+		-- We want to move in the direction the character is facing
+		-- Humanoid.MoveDirection is usually camera-relative, so we ignore it for direction
+		-- and instead construct a velocity vector based on the character's forward vector.
+		
+		finalvel = charLook
 		finalvel = Vector3.new(finalvel.X, verticalInpt * CONFIG.VERTICAL_SPEED, finalvel.Z).Unit
 		
-		-- orientation
+		-- orientation: Face the direction of movement (which is now just the character's look vector)
 		local turnSpeed = self.AlignOrientation.MaxAngularVelocity
-		finalrot = Vector3.new(self.Humanoid.MoveDirection.X, verticalInpt * CONFIG.TILT_ANGLE / turnSpeed, self.Humanoid.MoveDirection.Z).Unit
-		self.AlignOrientation.CFrame = CFrame.lookAt(Vector3.zero, finalrot)
+		
+		-- Calculate target look direction based on movement
+		local targetLook = Vector3.new(finalvel.X, verticalInpt * CONFIG.TILT_ANGLE / turnSpeed, finalvel.Z).Unit
+		
+		self.AlignOrientation.CFrame = CFrame.lookAt(Vector3.zero, targetLook)
 	else
 		local currentLook = self.AlignOrientation.CFrame.LookVector
 		local flatLook = Vector3.new(currentLook.X, 0, currentLook.Z)
@@ -118,8 +129,8 @@ function SwimController:Destroy()
 
 	RunService:UnbindFromRenderStep(CONFIG.UPDATE_NAME)
 
-	self.AlignOrientation.Enabled = false
-	self.LinearVelocity.Enabled = false
+	--self.AlignOrientation.Enabled = false
+	--self.LinearVelocity.Enabled = false
 	self.LinearVelocity.VectorVelocity = Vector3.zero
 	self.swimming = false
 

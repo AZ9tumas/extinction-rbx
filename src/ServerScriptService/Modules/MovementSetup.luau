@@ -38,7 +38,7 @@ function module:SetupAlignOrientation(): AlignOrientation
 	local a = Assets:FindFirstChild("AlignOrientation"):Clone()
 	a.Parent = self.HumanoidRootPart
 	a.Attachment0 = att
-	a.Enabled = false
+	--a.Enabled = false
 	print("Setup")
 	
 	self.AlignOrientation = a
@@ -64,7 +64,7 @@ function module:SetupLinearVelocity()
 	v.Attachment0 = att
 	v.Parent = self.HumanoidRootPart
 	v.VectorVelocity = Vector3.zero
-	v.Enabled = false
+	--v.Enabled = false
 	
 	self.LinearVelocity = v
 	
@@ -114,8 +114,8 @@ function module:InitSwimming()
 				local result: RaycastResult? = workspace:Raycast(rayOrigin, rayDirection, rayParams)
 				
 				if result and result.Material == Enum.Material.Water and (result.Position - rayOrigin).Magnitude > halfsize * 2 then
-					a.Enabled = false
-					self.LinearVelocity.Enabled = false
+					--a.Enabled = false
+					--self.LinearVelocity.Enabled = false
 				end
             end
         end
