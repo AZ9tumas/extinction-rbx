@@ -63,7 +63,7 @@ function module:SetupLinearVelocity()
 	local v: LinearVelocity = Assets:FindFirstChild("LinearVelocity"):Clone()
 	v.Attachment0 = att
 	v.Parent = self.HumanoidRootPart
-	v.VectorVelocity = Vector3.zero
+	v.PlaneVelocity = Vector2.zero
 	--v.Enabled = false
 	
 	self.LinearVelocity = v
