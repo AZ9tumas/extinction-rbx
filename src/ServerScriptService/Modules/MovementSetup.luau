@@ -92,8 +92,10 @@ function module:InitSwimming()
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = {workspace.Terrain}
-		
-		
+
+		self.LinearVelocity.PlaneVelocity = Vector2.zero
+		self.LinearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		self.LinearVelocity.VectorVelocity = Vector3.zero
 		
 		local down = workspace:Raycast(hmr.Position, Vector3.new(0, -200, 0), params)
 		local up = workspace:Raycast(hmr.Position, Vector3.new(0, 200, 0), params)
@@ -116,17 +118,13 @@ function module:InitSwimming()
 				if result and result.Material == Enum.Material.Water and (result.Position - rayOrigin).Magnitude > halfsize * 2 then
 					--a.Enabled = false
 					--self.LinearVelocity.Enabled = false
+
+					-- stop swimming
+					self.LinearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+					self.LinearVelocity.PlaneVelocity = Vector2.zero
 				end
             end
         end
-	end)
-
-	self._connections["StateChanged"] = hum.StateChanged:Connect(function(old, new)
-		if old == Enum.HumanoidStateType.Swimming then
-			--print("Swimming stopped")
-			--a.Enabled = false
-			--self.LinearVelocity.Enabled = false
-		end
 	end)
 end
 

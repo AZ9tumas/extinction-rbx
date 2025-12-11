@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 -- Constants
 local NORMAL_WALK_SPEED = 6
 local SPRINT_SPEED = 19
-local ROTATION_SPEED = 150 -- Degrees per second
+local ROTATION_SPEED = 200 -- Degrees per second
 
 -- Character Components
 local character = script.Parent.Parent
@@ -54,28 +54,17 @@ local function updateMoveDir(actionName, inputState, inputObject)
 end
 
 local function handleRotation(actionName, inputState, inputObject)
-	if inputState == Enum.UserInputState.Begin then
-		if actionName == "RotateLeft" then
-			paramsLocal.AngularVelocity = ROTATION_SPEED
-		elseif actionName == "RotateRight" then
-			paramsLocal.AngularVelocity = -ROTATION_SPEED
-		end
-	elseif inputState == Enum.UserInputState.End then
-		-- Check if the other key is still held
-		if actionName == "RotateLeft" then
-			if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
-				paramsLocal.AngularVelocity = -ROTATION_SPEED
-			else
-				paramsLocal.AngularVelocity = 0
-			end
-		elseif actionName == "RotateRight" then
-			if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
-				paramsLocal.AngularVelocity = ROTATION_SPEED
-			else
-				paramsLocal.AngularVelocity = 0
-			end
-		end
+	local left = 0
+	local right = 0
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+		left = 1
 	end
+
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+		right = 1
+	end
+
+	paramsLocal.AngularVelocity = ROTATION_SPEED * (left - right)
 end
 
 local function bindAction()
@@ -186,19 +175,22 @@ local function movementUpdate(dt)
 	-- update rotation
 	if swimController.swimming then return end
 
+	local lookvec = hmr.CFrame.LookVector.Unit
+	local camLook = Camera.CFrame.LookVector.Unit
 	paramsLocal.RotationY += paramsLocal.AngularVelocity * dt
 	paramsLocal.RotationY = paramsLocal.RotationY % 360
-	AlignOrientation.CFrame = CFrame.fromEulerAnglesXYZ(0, math.rad(paramsLocal.RotationY), 0)
-	local lookvec = hmr.CFrame.LookVector
-	local camlook = Camera.CFrame.LookVector
 
-	if paramsLocal.MoveVector.Y == 1 then lookvec = camlook end
+	if paramsLocal.MoveVector.Y == 1 and paramsLocal.AngularVelocity == 0 then
+		lookvec = camLook
+		paramsLocal.RotationY = math.deg(math.atan2(-camLook.X, -camLook.Z))
+	end
 
 	local moveDir = Vector2.new(
 		lookvec.X * paramsLocal.MoveVector.Y,
 		lookvec.Z * paramsLocal.MoveVector.Y
 	)
 
+	AlignOrientation.CFrame = CFrame.fromEulerAnglesXYZ(0, math.rad(paramsLocal.RotationY), 0)
 	LinearVelocity.PlaneVelocity = moveDir * humanoid.WalkSpeed
 end
 

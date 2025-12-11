@@ -73,6 +73,11 @@ function SwimController:SwimUpdate(dt: number)
 			print("disable swimming")
 			self.swimming = false
 			self:Destroy()
+			
+			self.LinearVelocity.VectorVelocity = Vector3.zero
+			self.LinearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+			self.LinearVelocity.PlaneVelocity = Vector2.zero
+
 			return
 		end
 	end
@@ -117,6 +122,10 @@ function SwimController:initSwim()
 
 	-- Use BindToRenderStep for higher priority execution, as requested
 	RunService:BindToRenderStep(CONFIG.UPDATE_NAME, Enum.RenderPriority.Character.Value + 1, function(dt)
+		(self.LinearVelocity :: LinearVelocity).PlaneVelocity = Vector2.zero
+		self.LinearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		self.LinearVelocity.VectorVelocity = Vector3.zero
+
 		self:SwimUpdate(dt)
 	end)
 
